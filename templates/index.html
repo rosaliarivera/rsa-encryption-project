@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSA Encryption and Decryption System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>RSA Encryption and Decryption System</h1>
+            <p class="subtitle">Level B implementation without using a cryptography library</p>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>1. Enter prime numbers and plaintext</h2>
+            <form method="post">
+                <input type="hidden" name="action" value="encrypt">
+
+                <div class="grid two-columns">
+                    <div>
+                        <label for="p">Prime number p</label>
+                        <input id="p" name="p" type="number" placeholder="Example: 17" required>
+                    </div>
+                    <div>
+                        <label for="q">Prime number q</label>
+                        <input id="q" name="q" type="number" placeholder="Example: 23" required>
+                    </div>
+                </div>
+
+                <label for="plaintext">Plaintext</label>
+                <textarea id="plaintext" name="plaintext" rows="4" placeholder="Enter the text to encrypt" required></textarea>
+
+                <button type="submit">Encrypt and Save</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>2. RSA parameters</h2>
+            {% if parameters %}
+                <div class="grid two-columns">
+                    <div><strong>p:</strong> {{ parameters.p }}</div>
+                    <div><strong>q:</strong> {{ parameters.q }}</div>
+                    <div><strong>n = p × q:</strong> {{ parameters.n }}</div>
+                    <div><strong>Φ = (p − 1)(q − 1):</strong> {{ parameters.phi }}</div>
+                    <div><strong>Public exponent e:</strong> {{ parameters.e }}</div>
+                    <div><strong>Private exponent d:</strong> {{ parameters.d }}</div>
+                </div>
+            {% elif saved_data %}
+                <div class="grid two-columns">
+                    <div><strong>Saved public key n:</strong> {{ saved_data.public_key.n }}</div>
+                    <div><strong>Saved public key e:</strong> {{ saved_data.public_key.e }}</div>
+                </div>
+            {% else %}
+                <p>No parameters calculated yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <h2>3. Encrypted text</h2>
+            {% if ciphertext %}
+                <div class="result-box">{{ ciphertext }}</div>
+            {% elif saved_data %}
+                <div class="result-box">{{ saved_data.cipher_text }}</div>
+            {% else %}
+                <p>No encrypted text available yet.</p>
+            {% endif %}
+
+            <div class="actions">
+                <a class="button-link" href="{{ url_for('download_file') }}">Download saved JSON file</a>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>4. Read saved file and decrypt</h2>
+            <form method="post">
+                <input type="hidden" name="action" value="decrypt_saved">
+                <button type="submit">Load Saved File and Decrypt</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>5. Manual decryption using public key and ciphertext</h2>
+            <form method="post">
+                <input type="hidden" name="action" value="decrypt_manual">
+                <div class="grid two-columns">
+                    <div>
+                        <label for="public_n">Public key n</label>
+                        <input id="public_n" name="public_n" type="number" placeholder="Enter n" required>
+                    </div>
+                    <div>
+                        <label for="public_e">Public key e</label>
+                        <input id="public_e" name="public_e" type="number" placeholder="Enter e" required>
+                    </div>
+                </div>
+                <label for="ciphertext_input">Encrypted text (space-separated numbers)</label>
+                <textarea id="ciphertext_input" name="ciphertext_input" rows="4" placeholder="Example: 300 28 272 272 130" required></textarea>
+                <button type="submit">Decrypt Manually</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>6. Decrypted text</h2>
+            {% if decrypted_text %}
+                <div class="result-box">{{ decrypted_text }}</div>
+            {% else %}
+                <p>No decrypted text yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <h2>How the algorithm works</h2>
+            <ol>
+                <li>The user enters two prime numbers <strong>p</strong> and <strong>q</strong>, and a plaintext message.</li>
+                <li>The system calculates <strong>n = p × q</strong> and <strong>Φ = (p − 1)(q − 1)</strong>.</li>
+                <li>A public exponent <strong>e</strong> is selected so that <strong>gcd(e, Φ) = 1</strong>.</li>
+                <li>The private exponent <strong>d</strong> is computed using the extended Euclidean algorithm, so that <strong>d × e ≡ 1 (mod Φ)</strong>.</li>
+                <li>Each character is converted to its ASCII/Unicode integer value.</li>
+                <li>Encryption is performed with <strong>c = m<sup>e</sup> mod n</strong>.</li>
+                <li>The encrypted message and the public key are stored in a JSON file.</li>
+                <li>For decryption, the program factors <strong>n</strong> to recover <strong>p</strong> and <strong>q</strong>, recalculates <strong>Φ</strong>, finds <strong>d</strong>, and applies <strong>m = c<sup>d</sup> mod n</strong>.</li>
+                <li>The resulting integer values are converted back into characters, restoring the original text.</li>
+            </ol>
+        </section>
+    </div>
+</body>
+</html>
